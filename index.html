@@ -21,23 +21,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F3F6F5; --surface:#FFFFFF; --soft:#F6F9F8; --ink:#10201E; --muted:#5A6B68; --faint:#8A9996; --line:#DFE7E4;
+  --bg:#FFFFFF; --surface:#FFFFFF; --soft:#F5F8F7; --ink:#10201E; --muted:#5A6B68; --faint:#8A9996; --line:#DFE7E4;
   --sea:#1C6E78; --sea-soft:#E3F0F1; --sun:#F2A541; --leaf:#2F7A45; --leaf-soft:#E5F2E8; --warn:#B4472B; --warn-soft:#FBEAE4;
   --b-juquehy:#1C6E78; --b-guaeca:#3E7C4F; --b-maresias:#7A4FA0; --b-camburi:#9A5A0C; --b-toque:#2F5FA8; --b-baleia:#0B7373; --b-pauba:#8A6A3D;
   --shadow:0 1px 2px rgba(16,32,30,.05),0 8px 24px -16px rgba(16,32,30,.18);
   --r-lg:20px; --r-md:14px; --r-sm:10px;
-  color-scheme:light;
+  color-scheme:light only;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0C1716; --surface:#13221F; --soft:#172926; --ink:#E6EFEC; --muted:#9FB3AE; --faint:#71847F; --line:#24403B;
-  --sea:#5CB8C2; --sea-soft:#163338; --sun:#F2B661; --leaf:#7FC08F; --leaf-soft:#173424; --warn:#F08A6E; --warn-soft:#3A201A;
-  --b-juquehy:#5CB8C2; --b-guaeca:#7FC08F; --b-maresias:#B794DB; --b-camburi:#E5A54F; --b-toque:#7FA6E6; --b-baleia:#4FC9C9; --b-pauba:#C9A77A;
-  --shadow:none; color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#0C1716; --surface:#13221F; --soft:#172926; --ink:#E6EFEC; --muted:#9FB3AE; --faint:#71847F; --line:#24403B;
-  --sea:#5CB8C2; --sea-soft:#163338; --sun:#F2B661; --leaf:#7FC08F; --leaf-soft:#173424; --warn:#F08A6E; --warn-soft:#3A201A;
-  --b-juquehy:#5CB8C2; --b-guaeca:#7FC08F; --b-maresias:#B794DB; --b-camburi:#E5A54F; --b-toque:#7FA6E6; --b-baleia:#4FC9C9; --b-pauba:#C9A77A;
-  --shadow:none; color-scheme:dark;}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 120px);scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
