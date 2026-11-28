@@ -271,6 +271,15 @@ body.locked .gate{display:flex}
 .rooms li{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.85rem;line-height:1.35}
 .rooms li b{display:block;font-size:.74rem;color:var(--muted);font-weight:600}
 .rooms .none{font-size:.85rem;color:var(--muted)}
+/* Recusar */
+.mv-btns{display:flex;gap:6px;flex-wrap:wrap}
+.rej{font:inherit;font-size:.9rem;font-weight:700;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;cursor:pointer;border:1.5px solid var(--line);background:var(--surface);color:var(--muted)}
+.rej svg{width:14px;height:14px}
+.rej.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.myvote.off{border-color:var(--warn);background:color-mix(in srgb,var(--warn-soft) 70%,var(--surface))}
+.house.refused .cover{background:#8A9996}
+.house.refused .cover svg{filter:grayscale(1)}
+.house.refused .cover::after{content:"Recusada por vocês";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--warn);color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 14px;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:2}
 /* Motivo */
 .motivo{font:inherit;font-size:.88rem;width:100%;min-height:44px;resize:vertical;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px}
 .closed{font-size:.85rem;font-weight:700;color:var(--warn)}
@@ -336,7 +345,7 @@ footer{color:var(--faint);font-size:.78rem;padding:28px 0 40px;max-width:85ch}
         <h2 id="vote-t">Votação do grupo</h2>
         <ol class="steps">
           <li><b>1</b><span>Leia as casas com calma. Use os filtros, o mapa e o “Comparar”.</span></li>
-          <li><b>2</b><span>Em cada casa, toque em “Aceitar” se vocês topariam, dê uma nota de 0 a 10 e, se quiserem, escrevam o motivo.</span></li>
+          <li><b>2</b><span>Em cada casa, toque em “Aceitar” se vocês topariam ou em “Recusar” para descartar. Dê uma nota de 0 a 10 e, se quiserem, escrevam o motivo.</span></li>
           <li><b>3</b><span>Toque em “Enviar voto” na barra que fica no rodapé. Dá para mudar e reenviar até o prazo.</span></li>
         </ol>
         <div id="vWho" class="who"></div>
@@ -381,6 +390,7 @@ footer{color:var(--faint);font-size:.78rem;padding:28px 0 40px;max-width:85ch}
       <button class="chip" id="f-rev" aria-pressed="false">Com avaliações</button>
       <button class="chip" id="f-budget" aria-pressed="false">Até R$ 4 mil por casal</button>
       <button class="chip" id="f-mine" aria-pressed="false" hidden>Só as que aceitei</button>
+      <button class="chip" id="f-norej" aria-pressed="false" hidden>Ocultar recusadas</button>
       <select id="sort" aria-label="Ordenar">
         <option value="price">Menor preço</option>
         <option value="rating">Melhor nota</option>
@@ -536,7 +546,7 @@ function roomsHTML(h){const r=ROOMS[h.id]||[];return `<div class="rooms"><h4>Qua
 const fmt = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const col = b => `var(${BEACH[b]})`;
 const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON={check:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',plus:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',out:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>'};
+const ICON={x:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',check:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',plus:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',out:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>'};
 H.forEach(h => {h.real=h.total+(h.mand||0); h.pc=Math.round(h.real/5);});
 const NUM={};[...H].sort((a,b)=>a.pc-b.pc).forEach((h,i)=>NUM[h.id]=i+1);
 const state = {beaches:new Set(), beds:false, rev:false, budget:false, mine:false, sort:'price'};
@@ -626,7 +636,7 @@ bc.innerHTML='<button class="chip" data-b="" aria-pressed="true">Todas as praias
 bc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!b.dataset.b)state.beaches.clear();else state.beaches.has(b.dataset.b)?state.beaches.delete(b.dataset.b):state.beaches.add(b.dataset.b);syncChips();render();});
 function syncChips(){bc.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b?String(state.beaches.has(x.dataset.b)):String(state.beaches.size===0)));}
 const tog=(id,key)=>{const el=document.getElementById(id);el.onclick=()=>{state[key]=!state[key];el.setAttribute('aria-pressed',state[key]);render();};};
-tog('f-beds','beds');tog('f-rev','rev');tog('f-budget','budget');tog('f-mine','mine');
+tog('f-beds','beds');tog('f-rev','rev');tog('f-budget','budget');tog('f-mine','mine');tog('f-norej','norej');
 document.getElementById('sort').onchange=e=>{state.sort=e.target.value;render();};
 
 // Comparar
@@ -673,18 +683,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementB
 // Cartão
 function voteBlock(h){
   const v=V.sel[h.id]||{};const logged=!!V.code;const dis=V.closed?' disabled':'';
-  return `<div class="myvote${v.aprova?' on':''}" data-vote="${h.id}">
+  const disN=(V.closed||v.recusa)?' disabled':'';
+  return `<div class="myvote${v.aprova?' on':''}${v.recusa?' off':''}" data-vote="${h.id}">
     <div class="mv-head"><span>${logged?'Voto de '+esc(V.nome):'Seu voto'}${V.closed?' · <span class="closed">votação encerrada</span>':''}</span>
-      <button class="acc${v.aprova?' on':''}" data-acc="${h.id}" aria-pressed="${!!v.aprova}"${dis}>${v.aprova?ICON.check+'Aceito':ICON.plus+'Aceitar esta casa'}</button></div>
-    <div><div class="mv-lock" style="margin-bottom:6px">${logged?'Nota de 0 a 10 (opcional, serve para desempate)':'Entre com o código do casal no topo da página para votar.'}</div>
-    <div class="notas" role="group" aria-label="Nota para ${esc(h.name)}">${[...Array(11).keys()].map(n=>`<button class="nt${v.nota===n?' on':''}" data-nota="${h.id}" data-n="${n}" aria-pressed="${v.nota===n}"${dis}>${n}</button>`).join('')}</div></div>
-    <textarea class="motivo" data-motivo="${h.id}" maxlength="300" rows="1" placeholder="Por que essa casa? (opcional)" aria-label="Motivo do voto em ${esc(h.name)}"${dis}>${esc(v.motivo||'')}</textarea>
+      <div class="mv-btns"><button class="acc${v.aprova?' on':''}" data-acc="${h.id}" aria-pressed="${!!v.aprova}"${dis}>${v.aprova?ICON.check+'Aceito':ICON.plus+'Aceitar'}</button>
+      <button class="rej${v.recusa?' on':''}" data-rej="${h.id}" aria-pressed="${!!v.recusa}"${dis}>${ICON.x}${v.recusa?'Recusada':'Recusar'}</button></div></div>
+    <div><div class="mv-lock" style="margin-bottom:6px">${!logged?'Entre com o código do casal no topo da página para votar.':v.recusa?'Casa recusada. Se mudarem de ideia, toque em “Recusada” para desfazer.':'Nota de 0 a 10 (opcional, serve para desempate)'}</div>
+    <div class="notas" role="group" aria-label="Nota para ${esc(h.name)}">${[...Array(11).keys()].map(n=>`<button class="nt${v.nota===n?' on':''}" data-nota="${h.id}" data-n="${n}" aria-pressed="${v.nota===n}"${disN}>${n}</button>`).join('')}</div></div>
+    <textarea class="motivo" data-motivo="${h.id}" maxlength="300" rows="1" placeholder="${v.recusa?'Por que recusaram? (opcional)':'Por que essa casa? (opcional)'}" aria-label="Motivo do voto em ${esc(h.name)}"${dis}>${esc(v.motivo||'')}</textarea>
   </div>`;
 }
 function card(h){
   const rating=h.rating?`${h.rating.toLocaleString('pt-BR',{minimumFractionDigits:h.rating%1?2:1,maximumFractionDigits:2})} <span class="sub">${h.reviews} avaliações</span>`:'Sem avaliações';
   const beds=h.beds??'Não detalhado';
-  return `<article class="panel house" id="casa-${h.id}" style="--c:${col(h.beach)}">
+  const rv=V.sel[h.id]||{};
+  return `<article class="panel house${rv.recusa?' refused':''}" id="casa-${h.id}" style="--c:${col(h.beach)}">
    ${cover(h)}
    <div class="hb">
    <div class="hhead">
@@ -724,6 +737,7 @@ function visible(h){
   if(state.rev&&!h.reviews)return false;
   if(state.budget&&h.pc>4000)return false;
   if(state.mine&&!(V.sel[h.id]&&V.sel[h.id].aprova))return false;
+  if(state.norej&&V.sel[h.id]&&V.sel[h.id].recusa)return false;
   return true;
 }
 function render(){
@@ -739,7 +753,7 @@ function render(){
 }
 function clearAll(){
   state.beaches.clear();state.beds=state.rev=state.budget=state.mine=false;
-  ['f-beds','f-rev','f-budget','f-mine'].forEach(i=>document.getElementById(i).setAttribute('aria-pressed','false'));
+  state.norej=false;['f-beds','f-rev','f-budget','f-mine','f-norej'].forEach(i=>document.getElementById(i).setAttribute('aria-pressed','false'));
   syncChips();render();
 }
 function goTo(id){
@@ -753,23 +767,26 @@ const $=id=>document.getElementById(id);
 const MSG={codigo_invalido:'Código não encontrado. Confira o código que você recebeu.',prazo_encerrado:'A votação já foi encerrada.',sem_aprovacao:'Aceite pelo menos uma casa antes de enviar.',voto_invalido:'Não foi possível ler o voto. Recarregue a página e tente de novo.'};
 const errMsg=e=>{const m=(e&&e.message)||'';const k=Object.keys(MSG).find(k=>m.includes(k));return k?MSG[k]:'Não foi possível falar com o servidor. Verifique a internet e tente de novo.';};
 const say=(t,k)=>{$('vMsg').textContent=t;$('vMsg').className='msg '+(k||'');};
-function counts(){const vs=Object.values(V.sel);return {a:vs.filter(v=>v.aprova).length,n:vs.filter(v=>v.nota!=null).length};}
+function counts(){const vs=Object.values(V.sel);return {a:vs.filter(v=>v.aprova).length,r:vs.filter(v=>v.recusa).length,n:vs.filter(v=>v.nota!=null).length};}
 function dockUpdate(){
   const show=!!V.code&&!V.closed; $('vbar').hidden=!show;
-  if(show){const {a,n}=counts();
-    $('vbarText').innerHTML=`<b>${esc(V.nome)}</b>${a} casa${a===1?'':'s'} aceita${a===1?'':'s'}, ${n} nota${n===1?'':'s'}${V.dirty?' · <span class="dirty">alterações não enviadas</span>':' · voto enviado'}`;}
+  if(show){const {a,r,n}=counts();
+    $('vbarText').innerHTML=`<b>${esc(V.nome)}</b>${a} aceita${a===1?'':'s'}, ${r} recusada${r===1?'':'s'}, ${n} nota${n===1?'':'s'}${V.dirty?' · <span class="dirty">alterações não enviadas</span>':' · voto enviado'}`;}
   document.body.classList.toggle('docked',show||CMP.size>0);
 }
 function refreshVote(id){
   const el=document.querySelector(`[data-vote="${id}"]`);if(!el)return;
   const h=H.find(x=>x.id===id);const ta=el.querySelector('textarea');const keep=ta&&document.activeElement===ta;el.outerHTML=voteBlock(h);if(keep){const n=document.querySelector(`[data-motivo="${id}"]`);n&&n.focus();}
 }
+function refreshCard(id){const el=document.getElementById('casa-'+id);if(el)el.classList.toggle('refused',!!(V.sel[id]&&V.sel[id].recusa));refreshVote(id);}
 function needLogin(){document.body.classList.add('locked');setTimeout(()=>$('vCode').focus(),200);}
 document.addEventListener('click',e=>{
   const c=e.target.closest('[data-cmp]');
   if(c){const id=c.dataset.cmp;if(CMP.has(id))CMP.delete(id);else{if(CMP.size>=3){alert('Dá para comparar até 3 casas. Tire uma antes de incluir outra.');return;}CMP.add(id);}cmpUpdate();return;}
   const a=e.target.closest('[data-acc]');
-  if(a){if(!V.code){needLogin();return;}if(V.closed)return;const id=a.dataset.acc;const v=V.sel[id]=V.sel[id]||{};v.aprova=!v.aprova;V.dirty=true;refreshVote(id);dockUpdate();return;}
+  if(a){if(!V.code){needLogin();return;}if(V.closed)return;const id=a.dataset.acc;const v=V.sel[id]=V.sel[id]||{};v.aprova=!v.aprova;if(v.aprova)v.recusa=false;V.dirty=true;refreshCard(id);dockUpdate();return;}
+  const rj=e.target.closest('[data-rej]');
+  if(rj){if(!V.code){needLogin();return;}if(V.closed)return;const id=rj.dataset.rej;const v=V.sel[id]=V.sel[id]||{};v.recusa=!v.recusa;if(v.recusa){v.aprova=false;v.nota=null;}V.dirty=true;refreshCard(id);dockUpdate();return;}
   const n=e.target.closest('[data-nota]');
   if(n){if(!V.code){needLogin();return;}if(V.closed)return;const id=n.dataset.nota,val=+n.dataset.n;const v=V.sel[id]=V.sel[id]||{};v.nota=v.nota===val?null:val;V.dirty=true;refreshVote(id);dockUpdate();return;}
 });
@@ -785,10 +802,10 @@ async function enter(c){
   if(error){gsay(errMsg(error),'err');try{localStorage.removeItem('voto-codigo');}catch(e){}return;}
   try{localStorage.setItem('voto-codigo',code);}catch(e){}
   V.code=code;V.nome=data.nome;V.sel={};V.dirty=false;V.prazo=data.prazo;V.closed=!!(data.prazo&&new Date()>new Date(data.prazo));
-  (data.votos||[]).forEach(v=>V.sel[v.casa]={aprova:v.aprova,nota:v.nota,motivo:v.motivo||''});
+  (data.votos||[]).forEach(v=>V.sel[v.casa]={aprova:v.aprova,recusa:!!v.recusa,nota:v.nota,motivo:v.motivo||''});
   const ini=data.nome.split(/\s+e\s+/).map(s=>s[0]).join('').slice(0,2).toUpperCase();
   $('vWho').innerHTML=`<span class="av">${esc(ini)}</span><span>Votando como <b>${esc(data.nome)}</b>${data.prazo?`<br><span style="color:var(--muted);font-size:.85rem">${V.closed?'Votação encerrada em ':'Prazo: '}${fmtPrazo(data.prazo)}</span>`:''}</span><button class="linkbtn" id="vExit" style="margin:0 0 0 auto">Trocar de casal</button>`;
-  $('vExit').onclick=exitVote;$('f-mine').hidden=false;
+  $('vExit').onclick=exitVote;$('f-mine').hidden=false;$('f-norej').hidden=false;
   say(V.closed?'A votação foi encerrada. Confira o resultado e os próximos passos.':(data.votos||[]).length?'Seu voto anterior foi carregado nas casas. Pode alterar e enviar de novo.':'Agora é só aceitar as casas e dar as notas, direto em cada cartão.','ok');
   document.body.classList.remove('locked');gsay('');window.scrollTo(0,0);
   render();dockUpdate();loadRes();
@@ -796,11 +813,11 @@ async function enter(c){
 function exitVote(){
   if(V.dirty&&!confirm('Há alterações não enviadas. Sair mesmo assim?'))return;
   try{localStorage.removeItem('voto-codigo');}catch(e){}
-  V.code='';V.nome='';V.sel={};V.dirty=false;state.mine=false;$('f-mine').hidden=true;$('f-mine').setAttribute('aria-pressed','false');
+  V.code='';V.nome='';V.sel={};V.dirty=false;state.mine=false;state.norej=false;$('f-norej').hidden=true;$('f-norej').setAttribute('aria-pressed','false');$('f-mine').hidden=true;$('f-mine').setAttribute('aria-pressed','false');
   $('vCode').value='';say('');document.body.classList.add('locked');render();dockUpdate();setTimeout(()=>$('vCode').focus(),100);
 }
 async function send(){
-  const votos=Object.entries(V.sel).filter(([,v])=>v.aprova||v.nota!=null||(v.motivo&&v.motivo.trim())).map(([casa,v])=>({casa,aprova:!!v.aprova,nota:v.nota??'',motivo:(v.motivo||'').trim()}));
+  const votos=Object.entries(V.sel).filter(([,v])=>v.aprova||v.recusa||v.nota!=null||(v.motivo&&v.motivo.trim())).map(([casa,v])=>({casa,aprova:!!v.aprova,recusa:!v.aprova&&!!v.recusa,nota:v.recusa?'':(v.nota??''),motivo:(v.motivo||'').trim()}));
   if(!votos.some(v=>v.aprova)){alert(MSG.sem_aprovacao);return;}
   $('vSend').disabled=true;$('vSend').textContent='Enviando…';
   const {data,error}=await V.db.rpc('registrar_voto',{p_codigo:V.code,p_votos:votos});
@@ -824,7 +841,7 @@ async function loadRes(){
   const final=!!data.ranking&&(data.encerrada||data.votaram>=data.total);
   if(!data.ranking){h+=`<div style="margin-top:8px">O ranking aparece quando os 5 casais votarem ou quando o prazo acabar.</div>`;$('proximos').hidden=true;}
   else{const rows=ranked(data);
-    h+=`<table class="rank"><thead><tr><th>#</th><th>Casa</th><th>Aprovações</th><th>Média</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr class="${i===0?'win':''}"><td>${i+1}</td><td><a href="#casa-${r.h.id}" data-go="${r.h.id}">Nº ${NUM[r.h.id]} ${esc(r.h.name)}</a>${(r.motivos||[]).map(m=>`<span class="mot">${esc(m.casal)}: “${esc(m.motivo)}”</span>`).join('')}</td><td>${r.aprovacoes} de ${data.total}</td><td>${r.media==null?'–':Number(r.media).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`).join('')+`</tbody></table>`;
+    h+=`<table class="rank"><thead><tr><th>#</th><th>Casa</th><th>Aprovações</th><th>Recusas</th><th>Média</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr class="${i===0?'win':''}"><td>${i+1}</td><td><a href="#casa-${r.h.id}" data-go="${r.h.id}">Nº ${NUM[r.h.id]} ${esc(r.h.name)}</a>${(r.motivos||[]).map(m=>`<span class="mot">${esc(m.casal)}: “${esc(m.motivo)}”</span>`).join('')}</td><td>${r.aprovacoes} de ${data.total}</td><td>${r.recusas??'–'}</td><td>${r.media==null?'–':Number(r.media).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`).join('')+`</tbody></table>`;
     if(final&&rows.length)nextSteps(rows[0].h,data);}
   b.innerHTML=h;b.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo(a.dataset.go);});
 }
